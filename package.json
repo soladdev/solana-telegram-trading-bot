@@ -6,7 +6,7 @@
   "scripts": {
     "serve": "nodemon ./serve.ts",
     "start": "npx ts-node serve.ts",
-    "build": "npm run clean && tsc",
+    "build": "tsc",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],
