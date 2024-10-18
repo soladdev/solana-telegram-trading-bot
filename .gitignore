@@ -12,3 +12,5 @@ yarn.lock
 
 .DS_Store
 test.ts
+
+dist
