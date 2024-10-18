@@ -19,10 +19,10 @@ COPY . .
 # Build the TypeScript code
 # Install app dependencies
 RUN npm install
-RUN npm run build
+# RUN npm run build
 
 # Expose the port your app runs on (if applicable)
 # EXPOSE 3000
 
 # Command to start the application
-CMD ["npm", "start"]
+CMD ["npm", "run serve"]
