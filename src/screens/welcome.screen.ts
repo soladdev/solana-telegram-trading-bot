@@ -12,13 +12,13 @@ export const welcomeKeyboardList = [
   // [{ text: '🏦 Buy/Sell', command: 'buysell' }],
   // snipe_token, my_position
   [
-    { text: "🎯 Sniper [Soon]", command: "dummy_button" },
+    // { text: "🎯 Sniper [Soon]", command: "dummy_button" },
     { text: "📊 Positions", command: "position" },
   ], // position
   // [{ text: '♻️ Withdraw', command: 'transfer_funds' }],
   [{ text: "Burn: Off ♨️", command: `burn_switch` }],
   [
-    { text: "⛓ Bridge", command: "bridge" },
+    // { text: "⛓ Bridge", command: "bridge" },
     { text: "🛠 Settings & Tools", command: "settings" },
   ],
   [{ text: "🎁 Referral Program", command: "referral" }],
