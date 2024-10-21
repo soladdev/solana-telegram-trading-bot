@@ -1,7 +1,7 @@
 import { NATIVE_MINT } from "@solana/spl-token";
 import cron from "node-cron";
 import redisClient from "../services/redis";
-const EVERY_1_MIN = "*/5 * * * * *";
+const EVERY_1_MIN = "*/1 * * * *";
 export const runSOLPriceUpdateSchedule = () => {
   try {
     cron
