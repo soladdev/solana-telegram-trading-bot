@@ -38,6 +38,9 @@
       "noFallthroughCasesInSwitch": true /* Enable error reporting for fallthrough cases in switch statements. */,
       "skipLibCheck": true
   },
-  "exclude": ["node_modules", "/"],
+  "exclude": ["node_modules"],
+  "include": [
+    "./src/**/*.ts"
+  ],
   "typeRoots": ["./node_modules/@types", "./src/@types"]
 }
