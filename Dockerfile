@@ -10,6 +10,8 @@ WORKDIR /usr/src/app
 # Copy package.json and package-lock.json to the container
 COPY package*.json ./
 
+ENV NODE_OPTIONS="--max-old-space-size=8192"
+
 # Install app dependencies before copying the rest of the files to leverage Docker cache
 RUN yarn install && npm install typescript -g
 
