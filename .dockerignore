@@ -2,7 +2,7 @@
 ./temp/
 ./node_modules/
 
-./.env*
+# ./.env*
 ./.gitignore
 ./.git/
 ./.vscode/
