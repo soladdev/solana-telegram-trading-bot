@@ -74,7 +74,7 @@ export class JupiterService {
     const config = {
       // basePath: "https://growtradebot.fly.dev"
     }
-    const jupiterQuoteApi = createJupiterApiClient(config);
+    const jupiterQuoteApi = createJupiterApiClient();
     const tokens = await jupiterQuoteApi.tokensGet();
     jupiterTradeableTokens = tokens;
     const tradeable = tokens.includes(mint);
@@ -123,7 +123,7 @@ export class JupiterService {
       const config = {
         // basePath: "https://growtradebot.fly.dev"
       }
-      const jupiterQuoteApi = createJupiterApiClient(config);
+      const jupiterQuoteApi = createJupiterApiClient();
       // const jupiterQuoteApi = createJupiterApiClient();
       const quotegetOpts: QuoteGetRequest = {
         inputMint,
@@ -271,7 +271,7 @@ export class JupiterService {
     try {
       if (inputAmount < 0.000001) return null;
 
-      const jupiterQuoteApi = createJupiterApiClient(config);
+      const jupiterQuoteApi = createJupiterApiClient();
       const amount = Number((inputAmount * (10 ** inDecimal)).toFixed(0));
       // const jupiterQuoteApi = createJupiterApiClient();
       const quotegetOpts: QuoteGetRequest = {
@@ -300,7 +300,7 @@ export class JupiterService {
         priceImpactPct: Number(priceImpactPct)
       } as QuoteRes;
     } catch (e) {
-      // console.log("Simulate Get Quote", e)
+      console.log("Simulate Get Quote", e)
       return null;
     }
   };
