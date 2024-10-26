@@ -86,14 +86,18 @@ export const contractInfoScreenHandler = async (
     let solbalance = 0;
     let splbalance = 0;
     // Here, we need to get info from raydium token list
+    console.log("Fetching RaydiumTokenService");
     const raydiumPoolInfo = await RaydiumTokenService.findLastOne({ mint });
+    console.log("RaydiumPoolInfo", !raydiumPoolInfo);
     let isJupiterTradable = false;
     let isPumpfunTradable = false;
+    
     if (!raydiumPoolInfo) {
       const jupiterSerivce = new JupiterService();
       const jupiterTradeable = await jupiterSerivce.checkTradableOnJupiter(
         mint
       );
+      console.log("JupiterTradeable", jupiterTradeable);
       if (!jupiterTradeable) {
         isPumpfunTradable = true;
       } else {
@@ -111,8 +115,10 @@ export const contractInfoScreenHandler = async (
           mint
         );
         isJupiterTradable = jupiterTradeable;
+        console.log("JupiterTradeable", jupiterTradeable);
       }
     }
+    // console.log("RaydiumPoolInfo 2", raydiumPoolInfo);
     console.log("IsJupiterTradeable", isJupiterTradable);
 
     if (isPumpfunTradable) {
@@ -479,6 +485,7 @@ const getJupiterTokenInfoCaption = async (
       splbalance,
     };
   } catch (e) {
+    console.error("Error while getting JupiterTokenInfoCaption...", e);
     return null;
   }
 };
