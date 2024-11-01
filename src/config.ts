@@ -16,7 +16,7 @@ export const private_connection = new Connection(PRIVATE_RPC_ENDPOINT, COMMITMEN
 
 export const RESERVE_WALLET = new PublicKey("289TrAsf5dxseqwkxtSeqFBF63nQSSWVRbcMgHsVw6q4");
 export const BIRDEYE_API_URL = "https://public-api.birdeye.so";
-export const BIRDEYE_API_KEY = process.env.BIRD_EVEY_API || "";
+export const BIRDEYE_API_KEY = process.env.BIRD_EYE_API || "";
 export const JITO_UUID = process.env.JITO_UUID || "";
 export const REQUEST_HEADER = {
   'accept': 'application/json',
