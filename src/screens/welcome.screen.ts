@@ -16,12 +16,12 @@ export const welcomeKeyboardList = [
     { text: "📊 Positions", command: "position" },
   ], // position
   // [{ text: '♻️ Withdraw', command: 'transfer_funds' }],
-  [{ text: "Burn: Off ♨️", command: `burn_switch` }],
+  // [{ text: "Burn: Off ♨️", command: `burn_switch` }],
   [
     // { text: "⛓ Bridge", command: "bridge" },
     { text: "🛠 Settings & Tools", command: "settings" },
   ],
-  [{ text: "🎁 Referral Program", command: "referral" }],
+  // [{ text: "🎁 Referral Program", command: "referral" }],
   [{ text: "❌ Close", command: "dismiss_message" }],
 ];
 
