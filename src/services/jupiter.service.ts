@@ -51,7 +51,7 @@ export class JupiterService {
       if (accountInfo) {
         const addressLookupTableAccount = new AddressLookupTableAccount({
           key: new PublicKey(addressLookupTableAddress),
-          state: AddressLookupTableAccount.deserialize(accountInfo.data),
+          state: AddressLookupTableAccount.deserialize(Uint8Array.from(accountInfo.data)),
         });
         acc.push(addressLookupTableAccount);
       }
@@ -74,7 +74,7 @@ export class JupiterService {
     const config = {
       // basePath: "https://growtradebot.fly.dev"
     }
-    const jupiterQuoteApi = createJupiterApiClient();
+    const jupiterQuoteApi = createJupiterApiClient(config);
     const tokens = await jupiterQuoteApi.tokensGet();
     jupiterTradeableTokens = tokens;
     const tradeable = tokens.includes(mint);
@@ -123,7 +123,7 @@ export class JupiterService {
       const config = {
         // basePath: "https://growtradebot.fly.dev"
       }
-      const jupiterQuoteApi = createJupiterApiClient();
+      const jupiterQuoteApi = createJupiterApiClient(config);
       // const jupiterQuoteApi = createJupiterApiClient();
       const quotegetOpts: QuoteGetRequest = {
         inputMint,
@@ -271,7 +271,7 @@ export class JupiterService {
     try {
       if (inputAmount < 0.000001) return null;
 
-      const jupiterQuoteApi = createJupiterApiClient();
+      const jupiterQuoteApi = createJupiterApiClient(config);
       const amount = Number((inputAmount * (10 ** inDecimal)).toFixed(0));
       // const jupiterQuoteApi = createJupiterApiClient();
       const quotegetOpts: QuoteGetRequest = {
