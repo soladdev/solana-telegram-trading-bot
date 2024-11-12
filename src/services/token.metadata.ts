@@ -2,6 +2,7 @@ import { ASSOCIATED_TOKEN_PROGRAM_ID, AccountLayout, ExtensionType, NATIVE_MINT,
 import { COMMITMENT_LEVEL, MAINNET_RPC, connection } from "../config";
 import { Metaplex, Metadata } from "@metaplex-foundation/js";
 import { Connection, GetProgramAccountsFilter, PublicKey } from "@solana/web3.js";
+import { SPL_ACCOUNT_LAYOUT, TokenAccount } from "@raydium-io/raydium-sdk";
 import redisClient from "./redis";
 import { formatNumber, getPrice } from "../utils";
 import { BirdEyeAPIService, TokenOverviewDataType, TokenSecurityInfoDataType } from "./birdeye.api.service";
@@ -325,7 +326,9 @@ export const TokenService = {
       const data = await redisClient.get(key);
       if (data) return JSON.parse(data);
 
-      const results: Array<ITokenAccountInfo> = await getaccounts(wallet);
+      // const results: Array<ITokenAccountInfo> = await getaccounts(wallet);
+      const results: Array<ITokenAccountInfo> = await getaccountsWithWeb3(wallet);
+      console.log("🚀 ~ getTokenAccounts: ~ results:", results)
 
       await redisClient.set(key, JSON.stringify(results));
       await redisClient.expire(key, 30);
@@ -375,6 +378,42 @@ const getaccounts = async (owner: string) => {
       tokenSymbol = res?.overview.symbol as string
     }
     results.push({ mint, amount, name: tokenName, symbol: tokenSymbol })
+  }
+  return results;
+}
+
+const getaccountsWithWeb3 = async (owner: string) => {
+  const results: Array<ITokenAccountInfo> = [];
+  const tokenAccounts = await connection.getTokenAccountsByOwner(new PublicKey(owner), {
+    programId: TOKEN_PROGRAM_ID,
+  },
+    "confirmed"
+  )
+  const accounts: TokenAccount[] = [];
+
+  if (tokenAccounts.value.length > 0)
+    for (const { pubkey, account } of tokenAccounts.value) {
+      accounts.push({
+        pubkey,
+        programId: account.owner,
+        accountInfo: SPL_ACCOUNT_LAYOUT.decode(account.data),
+      });
+    }
+ 
+  for (const account of accounts) {
+    const { pubkey } = account;
+    const tokenBalance = (await connection.getTokenAccountBalance(pubkey)).value
+    let tokenName
+    let tokenSymbol
+    const { name, symbol } = await TokenService.fetchSimpleMetaData(new PublicKey(pubkey))
+    tokenName = name
+    tokenSymbol = symbol
+    if(name ==='' && symbol ===''){
+      const res = await TokenService.getMintInfo(pubkey.toBase58());
+      tokenName = res?.overview.name as string
+      tokenSymbol = res?.overview.symbol as string
+    }
+    results.push({ mint: pubkey.toBase58(), amount: Number(tokenBalance.amount), name: tokenName, symbol: tokenSymbol })
   }
   return results;
 }
