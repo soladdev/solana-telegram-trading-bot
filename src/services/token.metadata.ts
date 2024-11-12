@@ -401,19 +401,19 @@ const getaccountsWithWeb3 = async (owner: string) => {
     }
  
   for (const account of accounts) {
-    const { pubkey } = account;
-    const tokenBalance = (await connection.getTokenAccountBalance(pubkey)).value
+    const { mint } = account.accountInfo;
+    const tokenBalance = (await connection.getTokenAccountBalance(account.pubkey)).value
     let tokenName
     let tokenSymbol
-    const { name, symbol } = await TokenService.fetchSimpleMetaData(new PublicKey(pubkey))
+    const { name, symbol } = await TokenService.fetchSimpleMetaData(mint)
     tokenName = name
     tokenSymbol = symbol
     if(name ==='' && symbol ===''){
-      const res = await TokenService.getMintInfo(pubkey.toBase58());
+      const res = await TokenService.getMintInfo(mint.toBase58());
       tokenName = res?.overview.name as string
       tokenSymbol = res?.overview.symbol as string
     }
-    results.push({ mint: pubkey.toBase58(), amount: Number(tokenBalance.amount), name: tokenName, symbol: tokenSymbol })
+    results.push({ mint: mint.toBase58(), amount: Number(tokenBalance.amount), name: tokenName, symbol: tokenSymbol })
   }
   return results;
 }
