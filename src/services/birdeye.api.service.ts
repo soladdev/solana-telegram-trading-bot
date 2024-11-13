@@ -11,6 +11,7 @@ export const BirdEyeAPIService = {
       const options = { method: "GET", headers: REQUEST_HEADER };
       fetch(url, options)
         .then((response) => {
+          
           if (!response.ok) {
             throw new Error("Failed to fetch data");
           }

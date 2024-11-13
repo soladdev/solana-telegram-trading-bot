@@ -16,7 +16,7 @@ export const runSOLPriceUpdateSchedule = () => {
   }
 };
 
-const BIRDEYE_API_KEY = process.env.BIRD_EVEY_API || "";
+const BIRDEYE_API_KEY = process.env.BIRD_EYE_API || "";
 const REQUEST_HEADER = {
   accept: "application/json",
   "x-chain": "solana",

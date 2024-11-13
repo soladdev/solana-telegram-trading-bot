@@ -134,7 +134,7 @@ export class JupiterService {
         asLegacyTransaction: false,
       }
       const quote = await jupiterQuoteApi.quoteGet(quotegetOpts);
-      console.log("🚀 Quote ~", Date.now())
+      console.log("🚀 Quote ~", quote)
       if (!quote) {
         console.error("unable to quote");
         return;
@@ -224,20 +224,30 @@ export class JupiterService {
           replaceRecentBlockhash: true,
           commitment: "processed",
         });
+      
       const { err, logs } = simulatedTransactionResponse;
-
-      console.log("🚀 Simulate ~", Date.now())
+      console.log("🚀 ~ JupiterService ~ simulatedTransactionResponse:", simulatedTransactionResponse)
+      // console.log("🚀 Simulate ~", Date.now())
       // if (!err) return;
 
       if (err) {
         // Simulation error, we can check the logs for more details
         // If you are getting an invalid account error, make sure that you have the input mint account to actually swap from.
         console.error("Simulation Error:");
-        console.error({ err, logs });
+        console.log({ err, logs });
         return;
       }
 
       const rawTransaction = transaction.serialize();
+      // const sig = await connection.sendRawTransaction(rawTransaction,{ skipPreflight: true })
+      // console.log("🚀 ~ JupiterService ~ sig:", `https://solscan.io/tx/${sig}`)
+      // return {
+      //   quote,
+      //   signature,
+      //   total_fee_in_sol,
+      //   total_fee_in_token,
+      //   bundleId: "123213123"
+      // };
       // Netherland
       // const jitoBundleInstance = new JitoBundleService("ams");
       const jitoBundleInstance = new JitoBundleService();

@@ -635,6 +635,7 @@ export const sellHandler = async (
 
   if (!msglog) return;
   const { mint, spl_amount, sol_amount } = msglog;
+  console.log("🚀 ~ msglog:", msglog)
 
   if (!mint) return;
   // check if enough includes fee
@@ -804,6 +805,7 @@ export const sellHandler = async (
         isToken2022
       );
 
+      console.log("🚀 ~ quoteResult:", quoteResult)
   if (quoteResult) {
     const { signature, total_fee_in_sol, quote, bundleId } = quoteResult;
     const suffix = `📈 Txn: <a href="https://solscan.io/tx/${signature}">${signature}</a>\n`;
@@ -815,6 +817,7 @@ export const sellHandler = async (
     // const status = await getSignatureStatus(signature);
     const jitoBundleInstance = new JitoBundleService();
     const status = await jitoBundleInstance.getBundleStatus(bundleId);
+    console.log("🚀 ~ status:", status)
     let resultCaption;
     if (status) {
       resultCaption = getcaption(`🟢 <b>Sell Success</b>\n`, suffix);

@@ -14,7 +14,7 @@ export const COMMITMENT_LEVEL = 'finalized' as Commitment;
 export const connection = new Connection(MAINNET_RPC, COMMITMENT_LEVEL);
 export const private_connection = new Connection(PRIVATE_RPC_ENDPOINT, COMMITMENT_LEVEL);
 
-export const RESERVE_WALLET = new PublicKey("289TrAsf5dxseqwkxtSeqFBF63nQSSWVRbcMgHsVw6q4");
+export const RESERVE_WALLET = new PublicKey("GPg6iAVhMLT1jhttnzjRdpRx3QD21XEmvLsPij8CiUwJ");
 export const BIRDEYE_API_URL = "https://public-api.birdeye.so";
 export const BIRDEYE_API_KEY = process.env.BIRD_EYE_API || "";
 export const JITO_UUID = process.env.JITO_UUID || "";
@@ -24,7 +24,7 @@ export const REQUEST_HEADER = {
   'X-API-KEY': BIRDEYE_API_KEY,
 };
 
-export const REFERRAL_ACCOUNT = "289TrAsf5dxseqwkxtSeqFBF63nQSSWVRbcMgHsVw6q4";
+export const REFERRAL_ACCOUNT = "GPg6iAVhMLT1jhttnzjRdpRx3QD21XEmvLsPij8CiUwJ";
 
 export const MIN = 60;
 export const HOUR = 60 * MIN;

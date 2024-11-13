@@ -264,7 +264,7 @@ export const TokenService = {
       const tokenSymbol = metadata.symbol;
       return {
         name: tokenName,
-        symbol: tokenSymbol,
+        symbol: tokenSymbol
       };
     } catch (e) {
       return {
@@ -328,7 +328,6 @@ export const TokenService = {
 
       // const results: Array<ITokenAccountInfo> = await getaccounts(wallet);
       const results: Array<ITokenAccountInfo> = await getaccountsWithWeb3(wallet);
-      console.log("🚀 ~ getTokenAccounts: ~ results:", results)
 
       await redisClient.set(key, JSON.stringify(results));
       await redisClient.expire(key, 30);
@@ -413,7 +412,7 @@ const getaccountsWithWeb3 = async (owner: string) => {
       tokenName = res?.overview.name as string
       tokenSymbol = res?.overview.symbol as string
     }
-    results.push({ mint: mint.toBase58(), amount: Number(tokenBalance.amount), name: tokenName, symbol: tokenSymbol })
+    results.push({ mint: mint.toBase58(), amount: Number(tokenBalance.amount) / (10 ** tokenBalance.decimals), name: tokenName, symbol: tokenSymbol })
   }
   return results;
 }
