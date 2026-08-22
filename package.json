@@ -7,6 +7,7 @@
     "serve": "nodemon ./serve.ts",
     "start": "npx ts-node serve.ts",
     "build": "npx tsc",
+    "typecheck": "npx tsc --noEmit",
     "test": "echo \"Error: no test specified\" && exit 1"
   },
   "keywords": [],

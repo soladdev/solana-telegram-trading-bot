@@ -26,9 +26,9 @@ import { JupiterService, QuoteRes } from "../services/jupiter.service";
 import { NATIVE_MINT } from "@solana/spl-token";
 import { PNLService } from "../services/pnl.service";
 import { RaydiumTokenService } from "../services/raydium.token.service";
+import { resolveVenue } from "../domain/venue-router";
 import {
   PNL_SHOW_THRESHOLD_USD,
-  RAYDIUM_PASS_TIME,
   connection,
   private_connection,
 } from "../config";
@@ -86,40 +86,8 @@ export const contractInfoScreenHandler = async (
     let solbalance = 0;
     let splbalance = 0;
     // Here, we need to get info from raydium token list
-    console.log("Fetching RaydiumTokenService");
-    const raydiumPoolInfo = await RaydiumTokenService.findLastOne({ mint });
-    console.log("RaydiumPoolInfo", !raydiumPoolInfo);
-    let isJupiterTradable = false;
-    let isPumpfunTradable = false;
-    
-    if (!raydiumPoolInfo) {
-      const jupiterSerivce = new JupiterService();
-      const jupiterTradeable = await jupiterSerivce.checkTradableOnJupiter(
-        mint
-      );
-      console.log("JupiterTradeable", jupiterTradeable);
-      if (!jupiterTradeable) {
-        isPumpfunTradable = true;
-      } else {
-        isJupiterTradable = jupiterTradeable;
-      }
-    } else {
-      const { creation_ts } = raydiumPoolInfo;
-      const duration = Date.now() - creation_ts;
-      // 120minutes
-      if (duration < RAYDIUM_PASS_TIME) {
-        isJupiterTradable = false;
-      } else {
-        const jupiterSerivce = new JupiterService();
-        const jupiterTradeable = await jupiterSerivce.checkTradableOnJupiter(
-          mint
-        );
-        isJupiterTradable = jupiterTradeable;
-        console.log("JupiterTradeable", jupiterTradeable);
-      }
-    }
-    // console.log("RaydiumPoolInfo 2", raydiumPoolInfo);
-    console.log("IsJupiterTradeable", isJupiterTradable);
+    const venue = await resolveVenue(mint);
+    const { isJupiterTradable, isPumpfunTradable, raydiumPoolInfo } = venue;
 
     if (isPumpfunTradable) {
       const captionForPump = await getPumpTokenInfoCaption(

@@ -19,7 +19,6 @@ import {
   withdrawHandler,
 } from "../screens/transfer.funds";
 import {
-  WelcomeScreenHandler,
   welcomeGuideHandler,
 } from "../screens/welcome.screen";
 import {
@@ -31,7 +30,6 @@ import {
   presetBuyAmountScreenHandler,
   presetBuyBtnHandler,
   revealWalletPrivatekyHandler,
-  setCustomAutoBuyAmountHandler,
   setCustomFeeScreenHandler,
   setCustomJitoFeeScreenHandler,
   settingScreenHandler,
@@ -53,6 +51,303 @@ import {
   sendPayoutAddressManageScreen,
   setSOLPayoutAddressHandler,
 } from "../screens/payout.screen";
+import { logger } from "../shared/logger";
+
+type CallbackMessage = TelegramBot.Message;
+type CommandHandler = (
+  bot: TelegramBot,
+  message: CallbackMessage,
+  command: string
+) => Promise<void>;
+
+const exactHandlers: Record<string, CommandHandler> = {
+  pos_ref: async (bot, message) => {
+    await positionScreenHandler(bot, message, message.message_id);
+  },
+  switch_gas: async (bot, message) => {
+    await changeGasFeeHandler(bot, message, GasFeeEnum.LOW);
+  },
+  custom_gas: async (bot, message) => {
+    await setCustomFeeScreenHandler(bot, message);
+  },
+  switch_mev: async (bot, message) => {
+    await changeJitoTipFeeHandler(bot, message);
+  },
+  custom_jitofee: async (bot, message) => {
+    await setCustomJitoFeeScreenHandler(bot, message);
+  },
+  referral: async (bot, message) => {
+    await OpenReferralWindowHandler(bot, message);
+  },
+  payout_address: async (bot, message) => {
+    await sendPayoutAddressManageScreen(
+      bot,
+      message.chat,
+      message.message_id
+    );
+  },
+  set_sol_address: async (bot, message) => {
+    await setSOLPayoutAddressHandler(bot, message.chat);
+  },
+  refresh_payout: async (bot, message) => {
+    await refreshPayoutHandler(bot, message);
+  },
+  alert_bot: async (bot, message) => {
+    bot.deleteMessage(message.chat.id, message.message_id);
+    await openAlertBotDashboard(bot, message.chat);
+  },
+  refresh_alert_bot: async (bot, message) => {
+    bot.deleteMessage(message.chat.id, message.message_id);
+    await openAlertBotDashboard(bot, message.chat);
+  },
+  back_from_ref: async (bot, message) => {
+    await backToReferralHomeScreenHandler(bot, message.chat, message);
+  },
+  refresh: async (bot, message) => {
+    await refreshHandler(bot, message);
+  },
+  pnl_card: async (bot, message) => {
+    await pnlCardHandler(bot, message);
+  },
+};
+
+const prefixHandlers: Array<{ prefix: string; handler: CommandHandler }> = [
+  {
+    prefix: "SPS_",
+    handler: async (bot, message, command) => {
+      await contractInfoScreenHandler(
+        bot,
+        message,
+        command.slice(4),
+        "switch_buy",
+        true
+      );
+    },
+  },
+  {
+    prefix: "BS_",
+    handler: async (bot, message, command) => {
+      await contractInfoScreenHandler(
+        bot,
+        message,
+        command.slice(3),
+        "switch_buy"
+      );
+    },
+  },
+  {
+    prefix: "SS_",
+    handler: async (bot, message, command) => {
+      await contractInfoScreenHandler(
+        bot,
+        message,
+        command.slice(3),
+        "switch_sell"
+      );
+    },
+  },
+  {
+    prefix: "TF_",
+    handler: async (bot, message, command) => {
+      await withdrawButtonHandler(bot, message, command.slice(3));
+    },
+  },
+  {
+    prefix: "withdraw_",
+    handler: async (bot, message, command) => {
+      await withdrawHandler(bot, message, command.slice("withdraw_".length));
+    },
+  },
+  {
+    prefix: "revealpk_",
+    handler: async (bot, message, command) => {
+      await revealWalletPrivatekyHandler(
+        bot,
+        message,
+        Number(command.slice("revealpk_".length))
+      );
+    },
+  },
+  {
+    prefix: "usewallet_",
+    handler: async (bot, message, command) => {
+      await switchWalletHandler(
+        bot,
+        message,
+        Number(command.slice("usewallet_".length))
+      );
+    },
+  },
+  {
+    prefix: "buytoken_",
+    handler: async (bot, message, command) => {
+      await buyHandler(bot, message, Number(command.slice("buytoken_".length)));
+    },
+  },
+  {
+    prefix: "selltoken_",
+    handler: async (bot, message, command) => {
+      await sellHandler(
+        bot,
+        message,
+        Number(command.slice("selltoken_".length))
+      );
+    },
+  },
+  {
+    prefix: "preset_buy_",
+    handler: async (bot, message, command) => {
+      await presetBuyAmountScreenHandler(
+        bot,
+        message,
+        parseInt(command.slice("preset_buy_".length))
+      );
+    },
+  },
+  {
+    prefix: "schedule_time_",
+    handler: async (bot, message, command) => {
+      await updateSchedule(bot, message.chat, command.slice(14));
+    },
+  },
+];
+
+const includesHandlers: Array<{ match: string; handler: CommandHandler }> = [
+  {
+    match: "dismiss_message",
+    handler: async (bot, message) => {
+      bot.deleteMessage(message.chat.id, message.message_id);
+    },
+  },
+  {
+    match: "cancel_withdraw",
+    handler: async (bot, message) => {
+      await cancelWithdrawHandler(bot, message);
+    },
+  },
+  {
+    match: "dummy_button",
+    handler: async () => {},
+  },
+  {
+    match: "position",
+    handler: async (bot, message) => {
+      await positionScreenHandler(bot, message);
+    },
+  },
+  {
+    match: "burn_switch",
+    handler: async (bot, message) => {
+      await switchBurnOptsHandler(bot, message);
+    },
+  },
+  {
+    match: "autobuy_switch",
+    handler: async (bot, message) => {
+      await switchAutoBuyOptsHandler(bot, message);
+    },
+  },
+  {
+    match: "autobuy_amount",
+    handler: async (bot, message) => {
+      await autoBuyAmountScreenHandler(bot, message, message.message_id);
+    },
+  },
+  {
+    match: "transfer_funds",
+    handler: async (bot, message) => {
+      await transferFundScreenHandler(bot, message, message.message_id);
+    },
+  },
+  {
+    match: "withdrawtoken_custom",
+    handler: async (bot, message) => {
+      await withdrawCustomAmountScreenHandler(bot, message);
+    },
+  },
+  {
+    match: "settings",
+    handler: async (bot, message) => {
+      await settingScreenHandler(bot, message, message.message_id);
+    },
+  },
+  {
+    match: "generate_wallet",
+    handler: async (bot, message) => {
+      await generateNewWalletHandler(bot, message);
+    },
+  },
+  {
+    match: "back_home",
+    handler: async (bot, message) => {
+      await welcomeGuideHandler(bot, message, message.message_id);
+    },
+  },
+  {
+    match: "buy_custom",
+    handler: async (bot, message) => {
+      await buyCustomAmountScreenHandler(bot, message);
+    },
+  },
+  {
+    match: "sell_custom",
+    handler: async (bot, message) => {
+      await sellCustomAmountScreenHandler(bot, message);
+    },
+  },
+  {
+    match: "set_slippage",
+    handler: async (bot, message) => {
+      await setSlippageScreenHandler(bot, message);
+    },
+  },
+  {
+    match: "preset_setting",
+    handler: async (bot, message) => {
+      await presetBuyBtnHandler(bot, message);
+    },
+  },
+  {
+    match: "wallet_view",
+    handler: async (bot, message) => {
+      await walletViewHandler(bot, message);
+    },
+  },
+  {
+    match: "alert_schedule",
+    handler: async (bot, message) => {
+      await sendMsgForAlertScheduleHandler(bot, message.chat);
+    },
+  },
+];
+
+async function dispatchCommand(
+  bot: TelegramBot,
+  message: CallbackMessage,
+  command: string
+): Promise<boolean> {
+  const exactHandler = exactHandlers[command];
+  if (exactHandler) {
+    await exactHandler(bot, message, command);
+    return true;
+  }
+
+  for (const { prefix, handler } of prefixHandlers) {
+    if (command.startsWith(prefix)) {
+      await handler(bot, message, command);
+      return true;
+    }
+  }
+
+  for (const { match, handler } of includesHandlers) {
+    if (command.includes(match)) {
+      await handler(bot, message, command);
+      return true;
+    }
+  }
+
+  return false;
+}
 
 export const callbackQueryHandler = async (
   bot: TelegramBot,
@@ -62,239 +357,13 @@ export const callbackQueryHandler = async (
     const { data: callbackData, message: callbackMessage } = callbackQuery;
     if (!callbackData || !callbackMessage) return;
 
-    const data = JSON.parse(callbackData);
-    const opts = {
-      chat_id: callbackMessage.chat.id,
-      message_id: callbackMessage.message_id,
-    };
-    if (data.command.includes("dismiss_message")) {
-      bot.deleteMessage(opts.chat_id, opts.message_id);
-      return;
-    }
+    const { command } = JSON.parse(callbackData) as { command: string };
+    const handled = await dispatchCommand(bot, callbackMessage, command);
 
-    if (data.command.includes("cancel_withdraw")) {
-      await cancelWithdrawHandler(bot, callbackMessage);
-      return;
+    if (!handled) {
+      logger.warn("callback", `Unhandled command: ${command}`);
     }
-
-    if (data.command.includes("dummy_button")) {
-      return;
-    }
-
-    if (data.command.includes("position")) {
-      // const replaceId = callbackMessage.message_id;
-      await positionScreenHandler(bot, callbackMessage);
-      return;
-    }
-
-    if (data.command.includes("burn_switch")) {
-      await switchBurnOptsHandler(bot, callbackMessage);
-      return;
-    }
-
-    if (data.command.includes("autobuy_switch")) {
-      await switchAutoBuyOptsHandler(bot, callbackMessage);
-      return;
-    }
-
-    if (data.command.includes("autobuy_amount")) {
-      const replaceId = callbackMessage.message_id;
-      await autoBuyAmountScreenHandler(bot, callbackMessage, replaceId);
-      return;
-    }
-
-    if (data.command === "pos_ref") {
-      const replaceId = callbackMessage.message_id;
-      await positionScreenHandler(bot, callbackMessage, replaceId);
-      return;
-    }
-
-    // click on mint symbol from position
-    if (data.command.includes("SPS_")) {
-      const mint = data.command.slice(4);
-      await contractInfoScreenHandler(
-        bot,
-        callbackMessage,
-        mint,
-        "switch_buy",
-        true
-      );
-      return;
-    }
-
-    if (data.command.includes("BS_")) {
-      const mint = data.command.slice(3);
-      await contractInfoScreenHandler(bot, callbackMessage, mint, "switch_buy");
-      return;
-    }
-
-    if (data.command.includes("SS_")) {
-      const mint = data.command.slice(3);
-      await contractInfoScreenHandler(
-        bot,
-        callbackMessage,
-        mint,
-        "switch_sell"
-      );
-      return;
-    }
-
-    if (data.command.includes("transfer_funds")) {
-      const replaceId = callbackMessage.message_id;
-      await transferFundScreenHandler(bot, callbackMessage, replaceId);
-      return;
-    }
-
-    if (data.command.includes("TF_")) {
-      const mint = data.command.slice(3);
-      await withdrawButtonHandler(bot, callbackMessage, mint);
-      return;
-    }
-
-    if (data.command.includes("withdrawtoken_custom")) {
-      await withdrawCustomAmountScreenHandler(bot, callbackMessage);
-      return;
-    }
-
-    const withdrawstr = "withdraw_";
-    if (data.command.includes(withdrawstr)) {
-      const percent = data.command.slice(withdrawstr.length);
-      await withdrawHandler(bot, callbackMessage, percent);
-      return;
-    }
-
-    if (data.command.includes("settings")) {
-      console.log("Settings");
-      const replaceId = callbackMessage.message_id;
-      await settingScreenHandler(bot, callbackMessage, replaceId);
-    }
-
-    if (data.command.includes("generate_wallet")) {
-      await generateNewWalletHandler(bot, callbackMessage);
-    }
-
-    const pkstr = "revealpk_";
-    if (data.command.includes(pkstr)) {
-      const nonce = Number(data.command.slice(pkstr.length));
-      await revealWalletPrivatekyHandler(bot, callbackMessage, nonce);
-    }
-
-    const usewalletstr = "usewallet_";
-    if (data.command.includes(usewalletstr)) {
-      const nonce = Number(data.command.slice(usewalletstr.length));
-      await switchWalletHandler(bot, callbackMessage, nonce);
-    }
-
-    if (data.command.includes("back_home")) {
-      const replaceId = callbackMessage.message_id;
-      await welcomeGuideHandler(bot, callbackMessage, replaceId);
-    }
-
-    if (data.command === "switch_gas") {
-      await changeGasFeeHandler(bot, callbackMessage, GasFeeEnum.LOW);
-      return;
-    }
-    if (data.command === "custom_gas") {
-      await setCustomFeeScreenHandler(bot, callbackMessage);
-      return;
-    }
-
-    if (data.command === "switch_mev") {
-      await changeJitoTipFeeHandler(bot, callbackMessage);
-      return;
-    }
-
-    if (data.command === "custom_jitofee") {
-      await setCustomJitoFeeScreenHandler(bot, callbackMessage);
-      return;
-    }
-
-    const buyTokenStr = "buytoken_";
-    if (data.command.includes(buyTokenStr)) {
-      const buyAmount = Number(data.command.slice(buyTokenStr.length));
-      await buyHandler(bot, callbackMessage, buyAmount);
-      return;
-    }
-    const sellTokenStr = "selltoken_";
-    if (data.command.includes(sellTokenStr)) {
-      const sellPercent = Number(data.command.slice(sellTokenStr.length));
-      await sellHandler(bot, callbackMessage, sellPercent);
-      return;
-    }
-    if (data.command.includes("buy_custom")) {
-      await buyCustomAmountScreenHandler(bot, callbackMessage);
-      return;
-    }
-    if (data.command.includes("sell_custom")) {
-      await sellCustomAmountScreenHandler(bot, callbackMessage);
-      return;
-    }
-    if (data.command.includes("set_slippage")) {
-      await setSlippageScreenHandler(bot, callbackMessage);
-      return;
-    }
-    if (data.command.includes("preset_setting")) {
-      await presetBuyBtnHandler(bot, callbackMessage);
-      return;
-    }
-    if (data.command.includes("wallet_view")) {
-      await walletViewHandler(bot, callbackMessage);
-      return;
-    }
-    if (data.command === "referral") {
-      await OpenReferralWindowHandler(bot, callbackMessage);
-    }
-    // Open payout dashboard
-    if (data.command === "payout_address") {
-      await sendPayoutAddressManageScreen(
-        bot,
-        callbackMessage.chat,
-        callbackMessage.message_id
-      );
-    }
-    // Update SOL address
-    if (data.command === "set_sol_address") {
-      await setSOLPayoutAddressHandler(bot, callbackMessage.chat);
-    } else if (data.command === "refresh_payout") {
-      await refreshPayoutHandler(bot, callbackMessage);
-    }
-    // Alert Bot
-    if (data.command === "alert_bot" || data.command === "refresh_alert_bot") {
-      bot.deleteMessage(callbackMessage.chat.id, callbackMessage.message_id);
-      await openAlertBotDashboard(bot, callbackMessage.chat);
-    }
-    // Schedule
-    else if (data.command.includes("alert_schedule")) {
-      await sendMsgForAlertScheduleHandler(bot, callbackMessage.chat);
-    }
-    // Back home
-    else if (data.command === "back_from_ref") {
-      await backToReferralHomeScreenHandler(
-        bot,
-        callbackMessage.chat,
-        callbackMessage
-      );
-    } else if (data.command.includes("schedule_time_")) {
-      const scheduleTime = data.command.slice(14);
-
-      await updateSchedule(bot, callbackMessage.chat, scheduleTime);
-    }
-    const presetBuyStr = "preset_buy_";
-    if (data.command.includes(presetBuyStr)) {
-      const preset_index = parseInt(data.command.slice(presetBuyStr.length));
-      await presetBuyAmountScreenHandler(bot, callbackMessage, preset_index);
-      return;
-    }
-    if (data.command === "refresh") {
-      await refreshHandler(bot, callbackMessage);
-      return;
-    }
-
-    if (data.command === "pnl_card") {
-      await pnlCardHandler(bot, callbackMessage);
-      return;
-    }
-  } catch (e) {
-    console.log(e);
+  } catch (err) {
+    logger.error("callback", "Callback handler error", err);
   }
 };

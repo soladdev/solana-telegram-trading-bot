@@ -2,7 +2,7 @@ import { PositionService } from "./position.service";
 import { isEqual } from "../utils";
 import { QuoteRes } from "./jupiter.service";
 import { amount } from "@metaplex-foundation/js";
-import { waitFlagForBundleVerify } from "./redis.service";
+import { waitFlagForBundleVerify } from "./redis";
 import { PNL_IMG_GENERATOR_API } from "../config";
 
 export class PNLService {

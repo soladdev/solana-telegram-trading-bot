@@ -28,6 +28,78 @@ import {
   setCustomFeeHandler,
   setCustomJitoFeeHandler,
 } from "../screens/settings.screen";
+import { stripHtml } from "../shared/utils/strip-html";
+import { logger } from "../shared/logger";
+
+const REPLY_HANDLERS: Array<{
+  prompt: string;
+  requiresNumber: boolean;
+  handler: (
+    bot: TelegramBot,
+    msg: TelegramBot.Message,
+    value: string | number,
+    replyMessageId: number
+  ) => Promise<void>;
+}> = [
+  {
+    prompt: BUY_XSOL_TEXT,
+    requiresNumber: true,
+    handler: (bot, msg, value, replyId) =>
+      buyHandler(bot, msg, value as number, replyId),
+  },
+  {
+    prompt: SELL_XPRO_TEXT,
+    requiresNumber: true,
+    handler: (bot, msg, value, replyId) =>
+      sellHandler(bot, msg, value as number, replyId),
+  },
+  {
+    prompt: WITHDRAW_XTOKEN_TEXT,
+    requiresNumber: true,
+    handler: (bot, msg, value, replyId) =>
+      withdrawHandler(bot, msg, String(value), replyId),
+  },
+  {
+    prompt: SET_SLIPPAGE_TEXT,
+    requiresNumber: true,
+    handler: (bot, msg, value, replyId) =>
+      setSlippageHandler(bot, msg, value as number, replyId),
+  },
+  {
+    prompt: PRESET_BUY_TEXT,
+    requiresNumber: true,
+    handler: (bot, msg, value, replyId) =>
+      setCustomBuyPresetHandler(bot, msg, value as number, replyId),
+  },
+  {
+    prompt: AUTO_BUY_TEXT,
+    requiresNumber: true,
+    handler: (bot, msg, value, replyId) =>
+      setCustomAutoBuyAmountHandler(bot, msg, value as number, replyId),
+  },
+  {
+    prompt: SET_GAS_FEE,
+    requiresNumber: true,
+    handler: (bot, msg, value, replyId) =>
+      setCustomFeeHandler(bot, msg, value as number, replyId),
+  },
+  {
+    prompt: SET_JITO_FEE,
+    requiresNumber: true,
+    handler: (bot, msg, value, replyId) => {
+      const amount = (value as number) > 0.0001 ? (value as number) : 0.0001;
+      return setCustomJitoFeeHandler(bot, msg, amount, replyId);
+    },
+  },
+  {
+    prompt: WITHDRAW_TOKEN_AMT_TEXT,
+    requiresNumber: false,
+    handler: (bot, msg, value, replyId) =>
+      withdrawAddressHandler(bot, msg, String(value), replyId),
+  },
+];
+
+const NUMBER_REGEX = /^[0-9]+(\.[0-9]+)?$/;
 
 export const messageHandler = async (
   bot: TelegramBot,
@@ -35,65 +107,36 @@ export const messageHandler = async (
 ) => {
   try {
     const messageText = msg.text;
-    const { reply_to_message } = msg;
-
     if (!messageText) return;
 
-    if (reply_to_message && reply_to_message.text) {
-      const { text } = reply_to_message;
-      // if number, input amount
-      const regex = /^[0-9]+(\.[0-9]+)?$/;
-      const isNumber = regex.test(messageText) === true;
-      const reply_message_id = reply_to_message.message_id;
+    const { reply_to_message } = msg;
 
-      if (isNumber) {
-        const amount = Number(messageText);
+    if (reply_to_message?.text) {
+      const replyText = stripHtml(reply_to_message.text);
+      const isNumber = NUMBER_REGEX.test(messageText);
 
-        if (text === BUY_XSOL_TEXT.replace(/<[^>]*>/g, "")) {
-          await buyHandler(bot, msg, amount, reply_message_id);
-        } else if (text === SELL_XPRO_TEXT.replace(/<[^>]*>/g, "")) {
-          await sellHandler(bot, msg, amount, reply_message_id);
-        } else if (text === WITHDRAW_XTOKEN_TEXT.replace(/<[^>]*>/g, "")) {
-          await withdrawHandler(bot, msg, messageText, reply_message_id);
-        } else if (text === SET_SLIPPAGE_TEXT.replace(/<[^>]*>/g, "")) {
-          await setSlippageHandler(bot, msg, amount, reply_message_id);
-        } else if (text === PRESET_BUY_TEXT.replace(/<[^>]*>/g, "")) {
-          await setCustomBuyPresetHandler(bot, msg, amount, reply_message_id);
-        } else if (text === AUTO_BUY_TEXT.replace(/<[^>]*>/g, "")) {
-          await setCustomAutoBuyAmountHandler(
-            bot,
-            msg,
-            amount,
-            reply_message_id
-          );
-        } else if (text === SET_GAS_FEE.replace(/<[^>]*>/g, "")) {
-          await setCustomFeeHandler(bot, msg, amount, reply_message_id);
-        } else if (text === SET_JITO_FEE.replace(/<[^>]*>/g, "")) {
-          if (amount > 0.0001) {
-            await setCustomJitoFeeHandler(bot, msg, amount, reply_message_id);
-          } else {
-            await setCustomJitoFeeHandler(bot, msg, 0.0001, reply_message_id);
-          }
-        }
-      } else {
-        if (text === WITHDRAW_TOKEN_AMT_TEXT.replace(/<[^>]*>/g, "")) {
-          await withdrawAddressHandler(bot, msg, messageText, reply_message_id);
-        }
+      for (const entry of REPLY_HANDLERS) {
+        if (stripHtml(entry.prompt) !== replyText) continue;
+        if (entry.requiresNumber && !isNumber) return;
+
+        const value = entry.requiresNumber
+          ? Number(messageText)
+          : messageText;
+        await entry.handler(
+          bot,
+          msg,
+          value,
+          reply_to_message.message_id
+        );
+        return;
       }
       return;
     }
 
-    // // wallet address
-    // if (isValidWalletAddress(messageText)) {
-    //   await contractInfoScreenHandler(bot, msg, messageText, 'switch_sell');
-    //   return;
-    // }
-    // wallet address
     if (isValidWalletAddress(messageText)) {
       await contractInfoScreenHandler(bot, msg, messageText);
-      return;
     }
-  } catch (e) {
-    console.log("~messageHandler~", e);
+  } catch (err) {
+    logger.error("message", "Message handler error", err);
   }
 };

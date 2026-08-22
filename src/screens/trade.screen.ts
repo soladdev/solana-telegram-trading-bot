@@ -32,7 +32,6 @@ import { MsgLogService } from "../services/msglog.service";
 import { copytoclipboard, fromWeiToValue } from "../utils";
 import bs58 from "bs58";
 import {
-  RAYDIUM_PASS_TIME,
   RESERVE_WALLET,
   connection,
   private_connection,
@@ -42,11 +41,10 @@ import {
   get_referral_info,
 } from "../services/referral.service";
 import { PNLService } from "../services/pnl.service";
-import { RaydiumSwapService, getPriceInSOL } from "../raydium/raydium.service";
-import { RaydiumTokenService } from "../services/raydium.token.service";
-import { getCoinData } from "../pump/api";
+import { RaydiumSwapService } from "../raydium/raydium.service";
+import { resolveTokenMetadata, resolveVenue } from "../domain/venue-router";
 import { pumpFunSwap } from "../pump/swap";
-import { setFlagForBundleVerify } from "../services/redis.service";
+import { setFlagForBundleVerify } from "../services/redis";
 import { getReplyOptionsForSettings } from "./settings.screen";
 import { GenerateReferralCode } from "./referral.link.handler";
 import { JitoBundleService } from "../services/jito.bundle";
@@ -206,77 +204,13 @@ export const buyHandler = async (
     return;
   }
 
-  let name = "";
-  let symbol = "";
-  let decimals = 9;
-  let isToken2022 = false;
-  let isRaydium = true;
-  const raydiumPoolInfo = await RaydiumTokenService.findLastOne({ mint });
+  const venue = await resolveVenue(mint);
+  const tokenMeta = await resolveTokenMetadata(mint, venue);
+  if (!tokenMeta) return;
+
+  const { name, symbol, decimals, isToken2022, isRaydium } = tokenMeta;
+  const { isPumpfunTradable, isJupiterTradable } = venue;
   const jupiterSerivce = new JupiterService();
-  let isJupiterTradable = false;
-  let isPumpfunTradable = false;
-  if (!raydiumPoolInfo) {
-    const jupiterTradeable = await jupiterSerivce.checkTradableOnJupiter(mint);
-    if (!jupiterTradeable) {
-      isPumpfunTradable = true;
-    } else {
-      isJupiterTradable = jupiterTradeable;
-    }
-  } else {
-    const { creation_ts } = raydiumPoolInfo;
-    const duration = Date.now() - creation_ts;
-    // 120minutes
-    if (duration < RAYDIUM_PASS_TIME) {
-      isJupiterTradable = false;
-    } else {
-      const jupiterTradeable = await jupiterSerivce.checkTradableOnJupiter(
-        mint
-      );
-      isJupiterTradable = jupiterTradeable;
-    }
-  }
-  console.log("IsJupiterTradeable", isJupiterTradable);
-  if (isPumpfunTradable) {
-    const coinData = await getCoinData(mint);
-    if (!coinData) {
-      console.error("Failed to retrieve coin data...");
-      return;
-    }
-
-    name = coinData["name"];
-    symbol = coinData["symbol"];
-    const metadata = await TokenService.getMintMetadata(
-      private_connection,
-      new PublicKey(mint)
-    );
-    if (!metadata) return;
-    decimals = metadata.parsed.info.decimals;
-    isToken2022 = metadata.program === "spl-token-2022";
-  } else if (raydiumPoolInfo && !isJupiterTradable) {
-    // Metadata
-    const metadata = await TokenService.getMintMetadata(
-      private_connection,
-      new PublicKey(mint)
-    );
-    if (!metadata) return;
-    isToken2022 = metadata.program === "spl-token-2022";
-    // const tokenDetails = await TokenService.getTokenOverview(mint)
-    // name = tokenDetails.name;
-    // symbol = tokenDetails.symbol;
-    name = raydiumPoolInfo.name;
-    symbol = raydiumPoolInfo.symbol;
-    decimals = metadata.parsed.info.decimals;
-    // }
-  } else {
-    const mintinfo = await TokenService.getMintInfo(mint);
-    if (!mintinfo) return;
-
-    isRaydium = false;
-    name = mintinfo.overview.name || "";
-    symbol = mintinfo.overview.symbol || "";
-    decimals = mintinfo.overview.decimals || 9;
-    isToken2022 = mintinfo.secureinfo.isToken2022;
-  }
 
   const solprice = await TokenService.getSOLPrice();
 
@@ -429,75 +363,13 @@ export const autoBuyHandler = async (
     return;
   }
 
-  let name = "";
-  let symbol = "";
-  let decimals = 9;
-  let isToken2022 = false;
-  let isRaydium = true;
-  const raydiumPoolInfo = await RaydiumTokenService.findLastOne({ mint });
+  const venue = await resolveVenue(mint);
+  const tokenMeta = await resolveTokenMetadata(mint, venue);
+  if (!tokenMeta) return;
 
-  let isJupiterTradable = false;
-  let isPumpfunTradable = false;
-
+  const { name, symbol, decimals, isToken2022, isRaydium } = tokenMeta;
+  const { isPumpfunTradable, isJupiterTradable } = venue;
   const jupiterSerivce = new JupiterService();
-  if (!raydiumPoolInfo) {
-    const jupiterTradeable = await jupiterSerivce.checkTradableOnJupiter(mint);
-    if (!jupiterTradeable) {
-      isPumpfunTradable = true;
-    } else {
-      isJupiterTradable = jupiterTradeable;
-    }
-  } else {
-    const { creation_ts } = raydiumPoolInfo;
-    const duration = Date.now() - creation_ts;
-    // 120minutes
-    if (duration < RAYDIUM_PASS_TIME) {
-      isJupiterTradable = false;
-    } else {
-      const jupiterTradeable = await jupiterSerivce.checkTradableOnJupiter(
-        mint
-      );
-      isJupiterTradable = jupiterTradeable;
-    }
-  }
-  console.log("IsJupiterTradeable", isJupiterTradable);
-
-  if (isPumpfunTradable) {
-    const coinData = await getCoinData(mint);
-    if (!coinData) {
-      console.error("Failed to retrieve coin data...");
-      return;
-    }
-
-    name = coinData["name"];
-    symbol = coinData["symbol"];
-    const metadata = await TokenService.getMintMetadata(
-      private_connection,
-      new PublicKey(mint)
-    );
-    if (!metadata) return;
-    decimals = metadata.parsed.info.decimals;
-    isToken2022 = metadata.program === "spl-token-2022";
-  } else if (raydiumPoolInfo && !isJupiterTradable) {
-    const metadata = await TokenService.getMintMetadata(
-      private_connection,
-      new PublicKey(mint)
-    );
-    if (!metadata) return;
-    isToken2022 = metadata.program === "spl-token-2022";
-    name = raydiumPoolInfo.name;
-    symbol = raydiumPoolInfo.symbol;
-    decimals = metadata.parsed.info.decimals;
-    // }
-  } else {
-    const mintinfo = await TokenService.getMintInfo(mint);
-    if (!mintinfo) return;
-    isRaydium = false;
-    name = mintinfo.overview.name || "";
-    symbol = mintinfo.overview.symbol || "";
-    decimals = mintinfo.overview.decimals || 9;
-    isToken2022 = mintinfo.secureinfo.isToken2022;
-  }
 
   const solprice = await TokenService.getSOLPrice();
   console.log("AutoBuy1:", Date.now());
@@ -654,82 +526,16 @@ export const sellHandler = async (
     return;
   }
 
-  let name = "";
-  let symbol = "";
-  let decimals = 9;
-  let price = 0;
-  let isToken2022 = false;
-  let isRaydium = true;
-  const raydiumPoolInfo = await RaydiumTokenService.findLastOne({ mint });
+  const venue = await resolveVenue(mint);
+  const tokenMeta = await resolveTokenMetadata(mint, venue, {
+    includePrice: true,
+  });
+  if (!tokenMeta) return;
+
+  const { name, symbol, decimals, isToken2022, isRaydium, price = 0 } =
+    tokenMeta;
+  const { isPumpfunTradable, isJupiterTradable } = venue;
   const jupiterSerivce = new JupiterService();
-
-  let isJupiterTradable = false;
-  let isPumpfunTradable = false;
-  if (!raydiumPoolInfo) {
-    const jupiterTradeable = await jupiterSerivce.checkTradableOnJupiter(mint);
-    if (!jupiterTradeable) {
-      isPumpfunTradable = true;
-    } else {
-      isJupiterTradable = jupiterTradeable;
-    }
-  } else {
-    const { creation_ts } = raydiumPoolInfo;
-    const duration = Date.now() - creation_ts;
-    // 120minutes
-    if (duration < RAYDIUM_PASS_TIME) {
-      isJupiterTradable = false;
-    } else {
-      const jupiterTradeable = await jupiterSerivce.checkTradableOnJupiter(
-        mint
-      );
-      isJupiterTradable = jupiterTradeable;
-    }
-  }
-  console.log("IsJupiterTradeable", isJupiterTradable);
-
-  if (isPumpfunTradable) {
-    const coinData = await getCoinData(mint);
-    if (!coinData) {
-      console.error("Failed to retrieve coin data...");
-      return;
-    }
-
-    name = coinData["name"];
-    symbol = coinData["symbol"];
-    const metadata = await TokenService.getMintMetadata(
-      private_connection,
-      new PublicKey(mint)
-    );
-    if (!metadata) return;
-    decimals = metadata.parsed.info.decimals;
-    isToken2022 = metadata.program === "spl-token-2022";
-  } else if (raydiumPoolInfo && !isJupiterTradable) {
-    const metadata = await TokenService.getMintMetadata(
-      private_connection,
-      new PublicKey(mint)
-    );
-    if (!metadata) return;
-    isToken2022 = metadata.program === "spl-token-2022";
-
-    name = raydiumPoolInfo.name;
-    symbol = raydiumPoolInfo.symbol;
-    decimals = metadata.parsed.info.decimals;
-
-    const priceInSOL = await getPriceInSOL(mint);
-
-    const solprice = await TokenService.getSOLPrice();
-    price = priceInSOL * solprice;
-    // }
-  } else {
-    const mintinfo = await TokenService.getMintInfo(mint);
-    if (!mintinfo) return;
-    isRaydium = false;
-    name = mintinfo.overview.name || "";
-    symbol = mintinfo.overview.symbol || "";
-    decimals = mintinfo.overview.decimals || 9;
-    isToken2022 = mintinfo.secureinfo.isToken2022;
-    price = mintinfo.overview.price || 0;
-  }
 
   const splbalance = await TokenService.getSPLBalance(
     mint,
